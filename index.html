@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+        <html>
+          <head>
+            <title data-id="th-modified">Web Page</title>
+            
+          <meta property="og:title" content="Web Page" data-id="th-modified" ><meta name="description" content="code" data-id="th-modified" ><meta property="og:description" content="code" data-id="th-modified" ><meta property="og:image" content="https://tiiny.host/assets/logo-purple-bg.png" data-id="th-modified" ><meta property="og:image:width" content="1501" data-id="th-modified" ><meta property="og:image:height" content="1501" data-id="th-modified" ><meta property="og:image:type" content="image/png" data-id="th-modified" ><meta property="og:url" content="https://olive-mirna-32.tiiny.site/" data-id="th-modified" ><meta property="og:type" content="website" data-id="th-modified" ><script defer data-domain="olive-mirna-32.tiiny.site" src="https://analytics.tiiny.site/js/plausible.js"></script><script type="text/javascript" src="https://tiiny.host/ad-script.js"></script></head>
+          <body>
+            <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ride App UI Preview</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom Utilities mimicking tailwind-animate plugins */
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        
+        @keyframes slideInRight { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .slide-in-from-right-4 { animation: slideInRight 0.3s ease-out forwards; }
+        
+        @keyframes slideInBottom { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .slide-in-from-bottom-4 { animation: slideInBottom 0.3s ease-out forwards; }
+
+        @keyframes slideInTop { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .slide-in-from-top-4 { animation: slideInTop 0.3s ease-out forwards; }
+
+        @keyframes zoomIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .zoom-in-95 { animation: zoomIn 0.2s ease-out forwards; }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-200 flex items-center justify-center p-2 sm:p-6 font-sans text-gray-800">
+
+    <div id="app-root" class="w-full max-w-[400px]"></div>
+
+    <script>
+        // --- CORE STATE ---
+        let state = {
+            activeTab: 'home',
+            simulatedHour: new Date().getHours(),
+            showSOS: false,
+            rideStep: 'search',
+            groupType: 'bike',
+            groupSize: 1,
+            findingProgress: 0,
+            friends: [
+                { name: "You", status: "Host" },
+                { name: "Priya", status: "Waiting..." },
+                { name: "Kabir", status: "Waiting..." }
+            ],
+            shuttleStep: 'routes',
+            selectedRoute: null,
+            selectedTime: null,
+            passType: 'single'
+        };
+
+        // --- MOCK DATA ---
+        const assignedBikes = [
+            { id: 1, name: "Rahul K.", vehicle: "HR 26 DQ 1432", distance: "Arriving in 2 mins", otp: "4012" },
+            { id: 2, name: "Vikash S.", vehicle: "HR 26 EQ 9981", distance: "Arriving in 3 mins", otp: "8821" },
+            { id: 3, name: "Amit T.", vehicle: "DL 4S CS 1102", distance: "Arriving in 5 mins", otp: "1923" }
+        ];
+
+        const routes = [
+            { id: 1, from: "Huda City Centre", to: "Cyber City", time: "35 mins", distance: "9 km", tags: ["High Demand", "AC"] },
+            { id: 2, from: "Sector 56", to: "Udyog Vihar", time: "45 mins", distance: "14 km", tags: ["AC", "Wi-Fi"] }
+        ];
+
+        let findingInterval = null;
+
+        // --- STATE ACTIONS ---
+        function updateState(updates) {
+            state = { ...state, ...updates };
+            render();
+        }
+
+        function setActiveTab(tab) {
+            let updates = { activeTab: tab };
+            if (tab === 'ride') updates.rideStep = 'search';
+            if (tab === 'shuttle') updates.shuttleStep = 'routes';
+            updateState(updates);
+        }
+
+        function toggleDayNight() {
+            const isNight = state.simulatedHour >= 20 || state.simulatedHour < 5;
+            updateState({ simulatedHour: isNight ? 14 : 23 });
+        }
+
+        function getGreeting() {
+            if (state.simulatedHour >= 5 && state.simulatedHour < 12) return "Good Morning";
+            if (state.simulatedHour >= 12 && state.simulatedHour < 17) return "Good Afternoon";
+            if (state.simulatedHour >= 17 && state.simulatedHour < 20) return "Good Evening";
+            return "Good Night";
+        }
+
+        function startFinding() {
+            updateState({ rideStep: 'finding', findingProgress: 0 });
+            if (findingInterval) clearInterval(findingInterval);
+            findingInterval = setInterval(() => {
+                if (state.findingProgress >= 100) {
+                    clearInterval(findingInterval);
+                    updateState({ findingProgress: 100, rideStep: 'active' });
+                } else {
+                    updateState({ findingProgress: state.findingProgress + 1.5 });
+                }
+            }, 30);
+        }
+
+        function simulateFriendsJoining() {
+            setTimeout(() => {
+                let newFriends = [...state.friends];
+                newFriends[1] = { name: "Priya", status: "Joined" };
+                updateState({ friends: newFriends });
+            }, 1500);
+        }
+
+        function selectRoute(id) {
+            const route = routes.find(r => r.id === id);
+            updateState({ selectedRoute: route, shuttleStep: 'details', selectedTime: null });
+        }
+
+        // --- RENDERERS ---
+        function renderHome() {
+            const isNight = state.simulatedHour >= 20 || state.simulatedHour < 5;
+            return `
+                <div class="fade-in space-y-5">
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <h2 class="text-3xl font-extrabold text-gray-900 tracking-tight">${getGreeting()},<br/>Rohan!</h2>
+                            <p class="text-gray-500 flex items-center text-sm mt-2 font-medium">
+                                <i data-lucide="map-pin" class="w-[14px] h-[14px] mr-1 text-blue-600"></i> DLF Phase 2, Gurugram
+                            </p>
+                        </div>
+                        <button onclick="toggleDayNight()" class="p-3 bg-white rounded-full shadow-sm border border-gray-100 hover:bg-gray-50 transition" title="Toggle Day/Night">
+                            ${isNight 
+                                ? `<i data-lucide="moon" class="w-[22px] h-[22px] text-indigo-600 fill-current"></i>` 
+                                : `<i data-lucide="sun" class="w-[22px] h-[22px] text-orange-500 fill-current"></i>`}
+                        </button>
+                    </div>
+
+                    ${isNight ? `
+                    <div class="bg-gradient-to-br from-indigo-900 to-gray-900 rounded-3xl p-5 text-white shadow-lg slide-in-from-top-4 relative overflow-hidden border border-indigo-700">
+                        <div class="absolute -right-4 -top-4 opacity-10"><i data-lucide="shield-alert" class="w-[100px] h-[100px]"></i></div>
+                        <div class="relative z-10">
+                            <div class="flex items-center space-x-2 mb-3">
+                                <i data-lucide="shield-check" class="text-green-400 w-5 h-5"></i>
+                                <h3 class="font-bold text-sm tracking-widest uppercase text-indigo-200">Night Safety Active</h3>
+                            </div>
+                            <p class="text-sm text-gray-300 mb-4">You're traveling late. We are monitoring your route. Need help?</p>
+                            <div class="flex space-x-3">
+                                <button onclick="updateState({showSOS: true})" class="flex-1 bg-red-500 hover:bg-red-600 text-white py-2.5 rounded-xl text-sm font-bold flex items-center justify-center shadow-lg shadow-red-500/30 transition">
+                                    <i data-lucide="phone-call" class="w-4 h-4 mr-2"></i> SOS / Police
+                                </button>
+                            </div>
+                        </div>
+                    </div>` : ''}
+
+                    <h3 class="font-bold text-lg text-gray-800 pt-2">Where to?</h3>
+                    <div class="space-y-4">
+                        <div onclick="updateState({activeTab: 'ride', rideStep: 'search'})" class="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-3xl p-5 text-white shadow-lg cursor-pointer relative overflow-hidden active:scale-95 transition">
+                            <div class="absolute -right-4 -bottom-4 opacity-20"><i data-lucide="car" class="w-[140px] h-[140px]"></i></div>
+                            <div class="relative z-10">
+                                <div class="bg-white/20 w-12 h-12 rounded-2xl flex items-center justify-center mb-4"><i data-lucide="users" class="text-white w-6 h-6"></i></div>
+                                <h3 class="text-2xl font-bold mb-1">Book a Ride</h3>
+                                <p class="text-blue-100 text-sm mb-4">Solo rides or Multi-Vehicle groups.</p>
+                            </div>
+                        </div>
+                        <div onclick="updateState({activeTab: 'shuttle', shuttleStep: 'routes'})" class="bg-white rounded-3xl p-5 border border-gray-100 shadow-md cursor-pointer relative overflow-hidden active:scale-95 transition">
+                            <div class="absolute -right-8 -bottom-8 opacity-5"><i data-lucide="bus" class="w-[150px] h-[150px]"></i></div>
+                            <div class="relative z-10">
+                                <div class="bg-orange-100 w-12 h-12 rounded-2xl flex items-center justify-center mb-4"><i data-lucide="bus" class="text-orange-600 w-6 h-6"></i></div>
+                                <h3 class="text-xl font-bold text-gray-900 mb-1">Ride Along Shuttle</h3>
+                                <p class="text-gray-500 text-sm mb-4">Guaranteed seats for daily commuters.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRideFlow() {
+            const baseFare = state.groupType === 'bike' ? 60 : 240;
+            const syncFee = state.groupType === 'bike' ? 5 : 15;
+
+            return `
+                <div class="space-y-4">
+                    ${(state.rideStep !== 'active' && state.rideStep !== 'finding') ? `
+                        <div class="flex items-center space-x-3 mb-6 pt-2">
+                            <button onclick="state.rideStep === 'search' ? setActiveTab('home') : updateState({rideStep: state.rideStep === 'group_select' ? 'vehicles' : 'search'})" class="p-2 bg-white shadow-sm border border-gray-100 rounded-full">
+                                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                            </button>
+                            <h2 class="text-xl font-bold">Plan your ride</h2>
+                        </div>
+                    ` : ''}
+
+                    ${state.rideStep === 'search' ? `
+                        <div class="space-y-6 fade-in slide-in-from-right-4">
+                            <div class="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+                                <div class="flex items-center space-x-3 mb-4"><div class="w-3 h-3 rounded-full bg-green-500"></div><div class="flex-1 border-b border-gray-100 pb-2 text-gray-600">Cyber City, Gurugram</div></div>
+                                <div class="flex items-center space-x-3 relative"><div class="absolute left-[5px] top-[-24px] w-0.5 h-6 bg-gray-200"></div><div class="w-3 h-3 rounded-full bg-red-500"></div><div class="flex-1 text-gray-900 font-semibold">Ambience Mall, Gurugram</div></div>
+                            </div>
+                            <button onclick="updateState({rideStep: 'vehicles'})" class="w-full bg-gray-900 text-white font-bold py-4 rounded-xl shadow-lg">Search Vehicles</button>
+                        </div>
+                    ` : ''}
+
+                    ${state.rideStep === 'vehicles' ? `
+                        <div class="space-y-4 fade-in slide-in-from-right-4">
+                            <h3 class="font-bold text-gray-500 text-sm uppercase tracking-wider mb-2">The "Ride Along" Specials</h3>
+                            
+                            <div onclick="updateState({groupType: 'bike', groupSize: 3, rideStep: 'group_select'})" class="bg-blue-50 border-2 border-blue-500 rounded-2xl p-4 flex items-center cursor-pointer relative overflow-hidden">
+                                <div class="bg-blue-100 p-3 rounded-full mr-4 text-blue-600"><i data-lucide="bike" class="w-6 h-6"></i></div>
+                                <div class="flex-1">
+                                    <h3 class="font-bold text-lg text-blue-900">Group Bikes</h3>
+                                    <p class="text-xs text-blue-700 font-medium">Book up to 3 bikes</p>
+                                </div>
+                                <div class="text-right"><p class="font-bold text-lg">₹60 <span class="text-xs font-normal opacity-70">/pp</span></p></div>
+                            </div>
+
+                            <div onclick="updateState({groupType: 'cab', groupSize: 2, rideStep: 'group_select'})" class="bg-indigo-50 border-2 border-indigo-500 rounded-2xl p-4 flex items-center cursor-pointer relative overflow-hidden">
+                                <div class="bg-indigo-100 p-3 rounded-full mr-4 text-indigo-600"><i data-lucide="car" class="w-6 h-6"></i></div>
+                                <div class="flex-1">
+                                    <h3 class="font-bold text-lg text-indigo-900">Group Cabs</h3>
+                                    <p class="text-xs text-indigo-700 font-medium">Book 2 cabs</p>
+                                </div>
+                                <div class="text-right"><p class="font-bold text-lg">₹240 <span class="text-xs font-normal opacity-70">/cab</span></p></div>
+                            </div>
+
+                            <h3 class="font-bold text-gray-500 text-sm uppercase tracking-wider mt-6 mb-2">Standard Rides</h3>
+                            <div class="bg-white border border-gray-100 shadow-sm rounded-2xl p-4 flex items-center opacity-80">
+                                <div class="bg-gray-100 p-3 rounded-full mr-4"><i data-lucide="bike" class="w-6 h-6 text-gray-700"></i></div>
+                                <div class="flex-1"><h3 class="font-bold">Solo Bike</h3><p class="text-xs text-gray-500">2 min away</p></div>
+                                <div class="font-bold">₹60</div>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    ${state.rideStep === 'group_select' ? `
+                        <div class="space-y-6 fade-in slide-in-from-right-4">
+                            <div class="p-6 rounded-3xl text-center border ${state.groupType === 'bike' ? 'bg-blue-50 border-blue-100' : 'bg-indigo-50 border-indigo-100'}">
+                                <h3 class="font-semibold mb-5 ${state.groupType === 'bike' ? 'text-blue-900' : 'text-indigo-900'}">
+                                    How many ${state.groupType === 'bike' ? 'bikes' : 'cabs'} do you need?
+                                </h3>
+                                <div class="flex justify-center space-x-6">
+                                    ${(state.groupType === 'bike' ? [1, 2, 3] : [1, 2]).map(num => `
+                                        <button onclick="updateState({groupSize: ${num}})" class="w-14 h-14 rounded-full text-xl font-bold transition-all shadow-sm flex items-center justify-center ${state.groupSize === num ? (state.groupType === 'bike' ? 'bg-blue-600 text-white scale-110 shadow-blue-300' : 'bg-indigo-600 text-white scale-110 shadow-indigo-300') : 'bg-white text-gray-600 border border-gray-200'}">
+                                            ${num}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            
+                            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 space-y-3">
+                                <div class="flex justify-between text-gray-500 text-sm">
+                                    <span>Base Fare (${state.groupSize}x)</span><span>₹${state.groupSize * baseFare}</span>
+                                </div>
+                                ${state.groupSize > 1 ? `
+                                    <div class="flex justify-between text-orange-600 text-sm font-medium">
+                                        <span>Group Sync Fee</span><span>+₹${state.groupSize * syncFee}</span>
+                                    </div>
+                                ` : ''}
+                                <div class="flex justify-between font-bold text-xl border-t border-gray-100 pt-3 text-gray-900">
+                                    <span>Total Pre-auth</span><span>₹${(state.groupSize * baseFare) + (state.groupSize > 1 ? state.groupSize * syncFee : 0)}</span>
+                                </div>
+                            </div>
+
+                            <button onclick="startFinding()" class="w-full text-white font-bold py-4 rounded-xl shadow-lg flex justify-center items-center space-x-2 active:scale-95 ${state.groupType === 'bike' ? 'bg-blue-600' : 'bg-indigo-600'}">
+                                <span>Confirm & Pre-auth</span><i data-lucide="chevron-right" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    ` : ''}
+
+                    ${state.rideStep === 'finding' ? `
+                        <div class="flex flex-col items-center justify-center py-16 space-y-8 fade-in text-center px-4">
+                            <div class="relative w-32 h-32 flex items-center justify-center">
+                                <svg class="absolute w-full h-full transform -rotate-90">
+                                    <circle cx="64" cy="64" r="60" stroke="#f3f4f6" stroke-width="8" fill="none" />
+                                    <circle cx="64" cy="64" r="60" stroke="${state.groupType === 'bike' ? '#2563eb' : '#4f46e5'}" stroke-width="8" fill="none" stroke-dasharray="377" stroke-dashoffset="${377 - (377 * state.findingProgress) / 100}" />
+                                </svg>
+                                <i data-lucide="users" class="w-10 h-10 animate-pulse ${state.groupType === 'bike' ? 'text-blue-600' : 'text-indigo-600'}"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-xl font-bold mb-2">Syncing Vehicles</h2>
+                                <p class="text-gray-500 text-sm px-4">Staggering dispatch so all drivers arrive within a 5-minute window...</p>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    ${state.rideStep === 'active' ? `
+                        <div class="space-y-4 fade-in slide-in-from-bottom-4 pt-2">
+                            <div class="bg-gradient-to-r rounded-2xl p-5 text-white shadow-lg relative ${state.groupType === 'bike' ? 'from-blue-600 to-blue-800' : 'from-indigo-600 to-purple-800'}">
+                                <div class="flex justify-between items-start">
+                                    <div><h2 class="text-xl font-bold">Ride Along Ready</h2><p class="text-white/80 text-sm mt-0.5">${state.groupSize} vehicles en route.</p></div>
+                                    <i data-lucide="shield-check" class="text-green-300 w-8 h-8"></i>
+                                </div>
+                                <button onclick="simulateFriendsJoining()" class="mt-4 w-full bg-white text-gray-900 font-bold py-3 rounded-xl flex justify-center items-center space-x-2 text-sm shadow-sm active:scale-95 transition">
+                                    <i data-lucide="share-2" class="w-4 h-4"></i><span>Share links to Friends</span>
+                                </button>
+                            </div>
+                            
+                            <h3 class="font-bold text-gray-800 text-sm uppercase tracking-wide px-1 mt-2">Host Master View</h3>
+                            
+                            <div class="space-y-3">
+                                ${assignedBikes.slice(0, state.groupSize).map((rider, idx) => `
+                                    <div class="bg-white border border-gray-200 rounded-2xl p-3 shadow-sm relative overflow-hidden">
+                                        <div class="absolute top-0 left-0 w-1.5 h-full ${state.friends[idx]?.status === 'Joined' ? 'bg-green-500' : 'bg-gray-300'}"></div>
+                                        <div class="flex justify-between items-center pl-3">
+                                            <div class="flex items-center space-x-3">
+                                                <div class="w-10 h-10 bg-gray-50 rounded-full flex items-center justify-center">
+                                                    ${state.groupType === 'bike' ? `<i data-lucide="bike" class="w-[18px] h-[18px] text-gray-600"></i>` : `<i data-lucide="car" class="w-[18px] h-[18px] text-gray-600"></i>`}
+                                                </div>
+                                                <div>
+                                                    <h4 class="font-bold text-sm text-gray-900">${rider.name}</h4>
+                                                    <p class="text-[10px] text-gray-500">${rider.vehicle}</p>
+                                                </div>
+                                            </div>
+                                            <div class="text-right pr-2">
+                                                <span class="text-[10px] uppercase text-gray-500 font-bold block mb-0.5">OTP</span>
+                                                <span class="font-mono font-extrabold text-lg text-gray-900 bg-gray-100 px-2 py-0.5 rounded">${rider.otp}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            
+                            <button onclick="updateState({rideStep: 'search', activeTab: 'home', groupSize: 1})" class="w-full py-4 text-red-500 text-sm font-bold flex justify-center items-center">
+                                Cancel Group Session
+                            </button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function renderShuttleFlow() {
+            return `
+                <div class="space-y-4">
+                    ${state.shuttleStep === 'routes' ? `
+                        <div class="fade-in slide-in-from-right-4">
+                            <div class="flex items-center space-x-3 mb-6 pt-2">
+                                <button onclick="setActiveTab('home')" class="p-2 bg-white rounded-full shadow-sm border border-gray-100">
+                                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                                </button>
+                                <h2 class="text-xl font-bold">Commuter Shuttles</h2>
+                            </div>
+                            <div class="space-y-4">
+                                ${routes.map((route) => `
+                                    <div onclick="selectRoute(${route.id})" class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 cursor-pointer active:scale-95 transition-transform">
+                                        <div class="flex justify-between mb-3">
+                                            <div class="flex space-x-2">${route.tags.map(t => `<span class="text-[10px] font-bold bg-orange-50 text-orange-600 px-2 py-1 rounded-md">${t}</span>`).join('')}</div>
+                                            <span class="text-xs font-semibold text-gray-500 flex items-center"><i data-lucide="clock" class="w-3 h-3 mr-1"></i> ${route.time}</span>
+                                        </div>
+                                        <div class="flex items-stretch space-x-3">
+                                            <div class="flex flex-col items-center justify-center py-1"><div class="w-2 h-2 rounded-full bg-blue-500"></div><div class="w-0.5 h-6 bg-gray-200 my-1"></div><div class="w-2 h-2 rounded-full bg-red-500"></div></div>
+                                            <div class="flex-1 flex flex-col justify-between"><p class="font-bold text-gray-900 text-sm">${route.from}</p><p class="font-bold text-gray-900 text-sm">${route.to}</p></div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    ${state.shuttleStep === 'details' && state.selectedRoute ? `
+                        <div class="fade-in slide-in-from-right-4 space-y-6 pt-2">
+                            <button onclick="updateState({shuttleStep: 'routes'})" class="text-gray-500 text-sm font-medium flex items-center mb-2"><i data-lucide="chevron-left" class="w-4 h-4 mr-1"></i> Back to Routes</button>
+                            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+                                <p class="font-bold text-gray-900 flex items-center text-sm">${state.selectedRoute.from} <i data-lucide="arrow-right" class="w-[14px] h-[14px] mx-2 text-gray-400"></i> ${state.selectedRoute.to}</p>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-gray-800 mb-3 flex items-center text-sm uppercase tracking-wider"><i data-lucide="clock" class="w-4 h-4 mr-2 text-orange-600"></i> Morning Slot</h3>
+                                <div class="grid grid-cols-2 gap-3">
+                                    ${["08:30 AM", "09:00 AM", "09:30 AM", "10:00 AM"].map(t => `
+                                        <button onclick="updateState({selectedTime: '${t}'})" class="py-3 px-4 rounded-xl font-bold text-sm border-2 transition-all ${state.selectedTime === t ? 'bg-orange-50 border-orange-500 text-orange-700' : 'bg-white border-gray-100'}">${t}</button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            <button ${!state.selectedTime ? 'disabled' : ''} onclick="updateState({shuttleStep: 'pass'})" class="w-full py-4 rounded-xl font-bold text-white shadow-lg transition-transform active:scale-95 ${state.selectedTime ? 'bg-gray-900 hover:bg-black' : 'bg-gray-300'}">Reserve Seat</button>
+                        </div>
+                    ` : ''}
+
+                    ${state.shuttleStep === 'pass' && state.selectedRoute ? `
+                        <div class="fade-in slide-in-from-bottom-4 space-y-5 pt-8 text-center">
+                            <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-2"><i data-lucide="check-circle" class="w-8 h-8"></i></div>
+                            <h2 class="text-2xl font-bold text-gray-900">Seat Reserved!</h2>
+                            
+                            <div class="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100 relative mt-6 text-left">
+                                <div class="p-5 bg-gray-900 text-white flex justify-between items-center">
+                                    <div><span class="bg-white/20 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider">Single Trip</span><h3 class="text-2xl font-bold mt-2">${state.selectedTime}</h3></div>
+                                    <i data-lucide="bus" class="w-8 h-8 opacity-50"></i>
+                                </div>
+                                <div class="p-6 flex flex-col items-center">
+                                    <i data-lucide="qr-code" class="w-[120px] h-[120px] text-gray-800 mb-4"></i>
+                                    <p class="text-xs text-gray-500 font-medium bg-gray-50 px-4 py-2 rounded-lg">Vehicle No: HR 55 AB 1234</p>
+                                </div>
+                            </div>
+                            <button onclick="updateState({shuttleStep: 'routes', activeTab: 'home'})" class="w-full py-4 text-gray-500 font-bold hover:text-gray-800">Return Home</button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function renderAccount() {
+            return `
+                <div class="fade-in slide-in-from-right-4 space-y-6">
+                    <h2 class="text-2xl font-extrabold text-gray-900 mb-6 pt-2">My Profile</h2>
+                    <div class="bg-gradient-to-r from-gray-900 to-gray-800 rounded-2xl p-5 text-white shadow-lg">
+                        <div class="flex justify-between items-center mb-4">
+                            <div class="flex items-center space-x-2"><i data-lucide="credit-card" class="w-[18px] h-[18px] text-gray-400"></i><span class="text-sm font-medium text-gray-300">Ride Wallet</span></div>
+                            <span class="text-xs bg-white/20 px-2 py-1 rounded">Auto-Reload ON</span>
+                        </div>
+                        <h2 class="text-3xl font-bold">₹1,240.00</h2>
+                        <p class="text-xs text-gray-400 mt-2">Used for automatic pre-auth on Group Sessions.</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- MAIN RENDERER ---
+        function render() {
+            const appRoot = document.getElementById('app-root');
+            const timeString = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+            const navItems = [
+                { id: 'home', icon: 'home', label: 'Home' },
+                { id: 'ride', icon: 'car', label: 'Rides' },
+                { id: 'shuttle', icon: 'bus', label: 'Shuttles' },
+                { id: 'account', icon: 'user-circle', label: 'Account' }
+            ];
+
+            appRoot.innerHTML = `
+                <!-- SOS Modal -->
+                ${state.showSOS ? `
+                    <div class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+                        <div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl zoom-in-95">
+                            <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4"><i data-lucide="alert-circle" class="w-8 h-8 text-red-600"></i></div>
+                            <h2 class="text-2xl font-bold text-center mb-1">Emergency Help</h2>
+                            <div class="space-y-3 mt-6">
+                                <button class="w-full bg-red-600 text-white font-bold py-4 rounded-xl flex items-center justify-center shadow-lg"><i data-lucide="phone-call" class="w-[18px] h-[18px] mr-3"></i> Call Police (112)</button>
+                                <button onclick="updateState({showSOS: false})" class="w-full mt-4 py-3 text-gray-400 font-bold text-sm">Cancel</button>
+                            </div>
+                        </div>
+                    </div>
+                ` : ''}
+
+                <!-- FIXED Device Wrapper -->
+                <div class="w-full h-[85vh] min-h-[600px] max-h-[850px] bg-[#f8fafc] rounded-[2.5rem] shadow-2xl overflow-hidden relative flex flex-col border-[8px] border-gray-900 ring-4 ring-gray-200">
+                    
+                    <!-- Fake Phone Status Bar -->
+                    <div class="w-full pt-3 pb-2 px-6 flex justify-between items-center bg-[#f8fafc] z-50">
+                        <span class="text-xs font-bold tracking-wider text-gray-900">${timeString}</span>
+                        <div class="flex space-x-2 text-gray-900">
+                            <i data-lucide="signal" class="w-[14px] h-[14px]"></i>
+                            <i data-lucide="wifi" class="w-[14px] h-[14px]"></i>
+                            <i data-lucide="battery-full" class="w-[14px] h-[14px]"></i>
+                        </div>
+                    </div>
+
+                    <!-- Content Area -->
+                    <div class="flex-1 overflow-y-auto px-5 pt-2 pb-32 scrollbar-hide relative z-10 bg-[#f8fafc]">
+                        ${state.activeTab === 'home' ? renderHome() : ''}
+                        ${state.activeTab === 'ride' ? renderRideFlow() : ''}
+                        ${state.activeTab === 'shuttle' ? renderShuttleFlow() : ''}
+                        ${state.activeTab === 'account' ? renderAccount() : ''}
+                    </div>
+
+                    <!-- Bottom Nav -->
+                    <div class="absolute bottom-0 left-0 w-full bg-white border-t border-gray-100 px-6 py-4 flex justify-around items-center z-50 rounded-b-[1.5rem] shadow-[0_-10px_20px_rgba(0,0,0,0.03)]">
+                        ${navItems.map(tab => `
+                            <button onclick="setActiveTab('${tab.id}')" class="flex flex-col items-center space-y-1 transition-all duration-200 ${state.activeTab === tab.id ? 'text-gray-900 transform scale-110' : 'text-gray-400 hover:text-gray-600'}">
+                                <i data-lucide="${tab.icon}" class="w-6 h-6 ${state.activeTab === tab.id ? 'fill-current' : ''}"></i>
+                                <span class="text-[10px] font-bold ${state.activeTab === tab.id ? 'opacity-100' : 'opacity-0 h-0 overflow-hidden'}">${tab.label}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            // Initialize Lucide icons on newly rendered DOM
+            lucide.createIcons();
+        }
+
+        // Initial render
+        render();
+    </script>
+</body>
+</html>
+          </body>
+        </html>
